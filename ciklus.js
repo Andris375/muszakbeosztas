@@ -71,7 +71,8 @@ function monthTableHTML(year, month) {
     let classes = shift;
     if (dateStr === today) classes += " today";
 
-    html += `<td class="${classes}"><span class="day-number">${day}</span>${shift}</td>`;
+    html += `<td class="${classes}" data-date="${dateStr}" data-shift="${shift}">` +
+            `<span class="day-number">${day}</span><span class="shift-name">${shift}</span></td>`;
 
     const weekday = currentDate.getDay() === 0 ? 7 : currentDate.getDay();
     if (weekday === 7 && day !== daysInMonth) {
@@ -95,6 +96,8 @@ function createMonth(year, month) {
   section.innerHTML =
     `<h2 class="month-title">${year} ${honapNevek[month]}</h2>` +
     `<div class="month-grid">${monthTableHTML(year, month)}</div>`;
+  // Ha be van lépve, a szabadsag.js megjelöli benne a szabadságokat
+  if (typeof decorateMonth === "function") decorateMonth(section);
   return section;
 }
 
@@ -153,7 +156,7 @@ scroller.appendChild(currentSection);
 appendMonths(CHUNK * 2);  // 2 év előre
 prependMonths(CHUNK);     // 1 év vissza
 
-// Az aktuális hónap legyen felül
-scroller.scrollTop = currentSection.offsetTop;
+// Az aktuális hónap legyen felül (gépen a felső sáv alatt)
+scroller.scrollTop = currentSection.offsetTop - (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0);
 
 scroller.addEventListener("scroll", checkEdges, { passive: true });

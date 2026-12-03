@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Műszakbeosztás</title>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 
 </head>
 
@@ -17,7 +17,90 @@
   <div id="calendar"></div>
 </div>
 
-<script src="ciklus.js?v=7"></script>
+<!-- Belépés / szabadságok kezelése: gépen felső sáv, mobilon kerek gombok jobb alul -->
+<nav class="admin-bar">
+  <span class="admin-title">Műszakbeosztás</span>
+  <div class="admin-buttons">
+    <button id="btn-logout" class="admin-btn" hidden aria-label="Kijelentkezés">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span class="label">Kijelentkezés</span>
+    </button>
+    <button id="btn-add" class="admin-btn admin-main" hidden aria-label="Szabadság hozzáadása">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span class="label">Szabadság hozzáadása</span>
+    </button>
+    <button id="btn-login" class="admin-btn admin-main" aria-label="Bejelentkezés">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <span class="label">Bejelentkezés</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Belépés -->
+<dialog id="dlg-login" class="dlg">
+  <form id="form-login">
+    <h3>Bejelentkezés</h3>
+    <input class="visually-hidden" type="text" name="username" autocomplete="username" value="admin" tabindex="-1" aria-hidden="true">
+    <input type="password" id="login-password" autocomplete="current-password" placeholder="Jelszó" required>
+    <p class="dlg-error" id="login-error"></p>
+    <div class="dlg-actions">
+      <button type="button" class="dlg-btn" data-close>Mégse</button>
+      <button type="submit" class="dlg-btn primary">Belépés</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Első beállítás (csak akkor jelenik meg, ha még nincs adatfájl a repóban) -->
+<dialog id="dlg-setup" class="dlg">
+  <form id="form-setup">
+    <h3>Első beállítás</h3>
+    <p class="dlg-info">Még nincs szabadságnaptár. Add meg a jelszót és a GitHub-kulcsot. A jelszót sehol nem tárolja az oldal, ezért ha elfelejted, nem lehet visszaállítani.</p>
+    <input class="visually-hidden" type="text" name="username" autocomplete="username" value="admin" tabindex="-1" aria-hidden="true">
+    <input type="password" id="setup-password" autocomplete="new-password" placeholder="Új jelszó (legalább 10 karakter)" required>
+    <input type="password" id="setup-password2" autocomplete="new-password" placeholder="Jelszó újra" required>
+    <input type="text" id="setup-token" placeholder="GitHub-kulcs (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <p class="dlg-error" id="setup-error"></p>
+    <div class="dlg-actions">
+      <button type="button" class="dlg-btn" data-close>Mégse</button>
+      <button type="submit" class="dlg-btn primary">Létrehozás</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Szabadság hozzáadása -->
+<dialog id="dlg-add" class="dlg">
+  <form id="form-add">
+    <h3>Szabadság hozzáadása</h3>
+    <label for="add-from">Első nap</label>
+    <input type="date" id="add-from" required>
+    <label for="add-to">Utolsó nap</label>
+    <input type="date" id="add-to" required>
+    <p class="dlg-info">Csak a munkanapok kerülnek be, a pihenőnapok nem. Törléshez koppints rá egy szabadságos napra.</p>
+    <p class="dlg-error" id="add-error"></p>
+    <div class="dlg-actions">
+      <button type="button" class="dlg-btn" data-close>Mégse</button>
+      <button type="submit" class="dlg-btn primary">Mentés</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Lejárt GitHub-kulcs cseréje -->
+<dialog id="dlg-token" class="dlg">
+  <form id="form-token">
+    <h3>Új GitHub-kulcs</h3>
+    <p class="dlg-info">A mentés nem sikerült, mert a GitHub-kulcs lejárt vagy érvénytelen. Add meg az újat, és a mentés folytatódik.</p>
+    <input type="text" id="token-input" placeholder="GitHub-kulcs (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <div class="dlg-actions">
+      <button type="button" class="dlg-btn" data-close>Mégse</button>
+      <button type="submit" class="dlg-btn primary">Mentés</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="ciklus.js?v=8"></script>
+<script src="szabadsag.js?v=8"></script>
 
 </body>
 
