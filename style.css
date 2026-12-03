@@ -13,19 +13,69 @@ body {
     padding-top: 40px;
 }
 
-/* A naptár doboza – iOS glassmorphism */
+/* A naptár doboza – Apple Liquid Glass stílus */
 .calendar-container {
+    position: relative;
+    isolation: isolate;                 /* a fényrétegek a tartalom mögött maradnak */
     max-width: 1000px;
     width: 90%;
     padding: 20px;
     margin: auto;
     text-align: center;
-    background: rgba(255, 255, 255, 0.2); /* áttetsző fehér */
-    backdrop-filter: blur(15px); /* elmosódás */
-    -webkit-backdrop-filter: blur(15px); /* Safari támogatás */
-    border-radius: 20px;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1); 
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 32px;
+
+    /* Majdnem teljesen átlátszó üveg: kevés elmosás, erős színtelítés.
+       Ettől tűnik "folyékony" üvegnek, és nem tejüvegnek. */
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(6px) saturate(180%) brightness(1.08);
+    -webkit-backdrop-filter: blur(6px) saturate(180%) brightness(1.08); /* Safari */
+
+    box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.18),            /* lebegő árnyék */
+        0 2px 6px rgba(0, 0, 0, 0.08),
+        0 0 0 0.5px rgba(0, 0, 0, 0.06),            /* halvány külső körvonal */
+        inset 0 1px 1px rgba(255, 255, 255, 0.85),  /* felső élfény */
+        inset 0 -1px 1px rgba(255, 255, 255, 0.30), /* alsó élfény */
+        inset 0 0 24px rgba(255, 255, 255, 0.12);   /* belső ragyogás */
+}
+
+/* Tükröződés: a bal felső sarokból érkező fény csillanása az üvegen */
+.calendar-container::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(120% 60% at 10% 0%, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0) 60%),
+        linear-gradient(160deg,
+            rgba(255, 255, 255, 0.16) 0%,
+            rgba(255, 255, 255, 0) 40%,
+            rgba(255, 255, 255, 0) 70%,
+            rgba(255, 255, 255, 0.10) 100%);
+}
+
+/* Fényes, színátmenetes perem: a sarkoknál erősebb, oldalt elhalványul */
+.calendar-container::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;                     /* a perem vastagsága */
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(135deg,
+        rgba(255, 255, 255, 0.95) 0%,
+        rgba(255, 255, 255, 0.20) 25%,
+        rgba(255, 255, 255, 0.05) 50%,
+        rgba(255, 255, 255, 0.20) 75%,
+        rgba(255, 255, 255, 0.75) 100%);
+    /* csak a keret maradjon látható, a közepe ne */
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
 }
 
 /* Cím */
@@ -58,11 +108,19 @@ h1 {
     background: rgba(255,255,255,0.6);
 }
 
+/* A táblázat köré tett keret: ez kerekíti le az egész rács négy külső sarkát.
+   A cellák között a vonalak szögletesek maradnak.
+   A sugár = a doboz sarka (32px) − a doboz belső margója (20px), így a két ív párhuzamos. */
+#calendar {
+    margin-top: 10px;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
 /* Naptár táblázat */
 table {
     border-collapse: collapse;
     width: 100%;
-    margin-top: 10px;
     table-layout: fixed;
 }
 th, td {
@@ -77,10 +135,12 @@ th, td {
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 }
-th { 
-    background: rgba(255,255,255,0.4); 
-    font-size: 0.9em; 
+th {
+    background: rgba(255,255,255,0.4);
+    font-size: 0.9em;
     font-weight: bold;
+    height: 25px;           /* a napnevek sora fele olyan magas, mint a napoké */
+    vertical-align: middle; /* a napnév középen legyen */
 }
 
 .hajnal { background-color: rgba(179,217,255,0.6); }
@@ -90,16 +150,6 @@ th {
 
 .day-number { font-weight: bold; display: block; margin-bottom: 5px; font-size: 0.85em; }
 
-.start-day { }
-.start-day::after {
-  content: "!";
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  color: gray;
-  font-weight: bold;
-  font-size: 1.2em;
-}
 .today {
     position: relative;
 }
@@ -117,7 +167,9 @@ th {
 /* Reszponzív beállítások mobilra */
 @media (max-width: 600px) {
     th, td { padding: 5px; font-size: 0.75em; height: 50px; }
+    th { height: 20px; }
     .day-number { font-size: 0.7em; }
     .nav-buttons button { padding: 6px 12px; font-size: 0.85em; }
-    .calendar-container { padding: 10px; border-radius: 15px; }
+    .calendar-container { padding: 10px; border-radius: 26px; }
+    #calendar { border-radius: 16px; } /* 26px − 10px */
 }

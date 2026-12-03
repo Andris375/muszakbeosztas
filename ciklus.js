@@ -6,33 +6,38 @@ function formatDate(date) {
   return `${y}-${m}-${d}`;
 }
 
-// ---- 1. Műszak generálása ----
-function generateSchedule(start, end) {
-  const pattern = [
-    ["délután", 6],
-    ["pihenőnap", 2],
-    ["hajnal", 6],
-    ["pihenőnap", 2],
-    ["éjszaka", 6],
-    ["pihenőnap", 2],
-  ];
+// ---- 1. Műszak szabály ----
+// A ciklus: 6 délután, 2 pihenő, 6 hajnal, 2 pihenő, 6 éjszaka, 2 pihenő = 24 nap
+const pattern = [
+  ["délután", 6],
+  ["pihenőnap", 2],
+  ["hajnal", 6],
+  ["pihenőnap", 2],
+  ["éjszaka", 6],
+  ["pihenőnap", 2],
+];
 
-  const schedule = {};
-  let current = new Date(start);
-  const endDate = new Date(end);
-  let patternIndex = 0;
+// A ciklus hossza napokban (24)
+const cycleLength = pattern.reduce((sum, [, days]) => sum + days, 0);
 
-  while (current <= endDate) {
-    const [shiftName, days] = pattern[patternIndex];
-    for (let i = 0; i < days; i++) {
-      if (current > endDate) break;
-      const dateStr = formatDate(current);
-      schedule[dateStr] = shiftName;
-      current.setDate(current.getDate() + 1);
-    }
-    patternIndex = (patternIndex + 1) % pattern.length;
+// Viszonyítási pont: ezen a napon volt a ciklus egyik első "délután" napja.
+// Ebből számol ki minden más napot, előre és visszafelé is – a naptárban nem jelenik meg.
+const START_YEAR = 2025, START_MONTH = 8, START_DAY = 7; // 2025-09-07 (hónap 0-tól!)
+const startUTC = Date.UTC(START_YEAR, START_MONTH, START_DAY);
+
+// Bármelyik napra kiszámolja a műszakot – nincs felső vagy alsó határ
+function getShift(year, month, day) {
+  // UTC-ben számolunk, így a nyári/téli óraátállítás nem zavar bele
+  const diffDays = Math.round((Date.UTC(year, month, day) - startUTC) / 86400000);
+
+  // Hányadik nap a cikluson belül (0..23); a kezdés előtti napokra is működik
+  let pos = ((diffDays % cycleLength) + cycleLength) % cycleLength;
+
+  for (const [shiftName, days] of pattern) {
+    if (pos < days) return shiftName;
+    pos -= days;
   }
-  return schedule;
+  return ""; // ide sosem jut el
 }
 
 // ---- 2. Naptár megjelenítése ----
@@ -41,7 +46,7 @@ const honapNevek = [
   "Július", "Augusztus", "Szeptember", "Október", "November", "December"
 ];
 
-function renderCalendar(year, month, schedule) {
+function renderCalendar(year, month) {
   document.getElementById("month-year").textContent = `${honapNevek[month]} ${year}`;
 
   const firstDay = new Date(year, month, 1);
@@ -49,7 +54,6 @@ function renderCalendar(year, month, schedule) {
   const startDay = firstDay.getDay() === 0 ? 7 : firstDay.getDay();
   const daysInMonth = lastDay.getDate();
 
-  const highlightDate = "2025-09-07"; // kezdődátum
   const today = formatDate(new Date()); // mai nap
 
   let html = "<table><tr>" +
@@ -63,11 +67,10 @@ function renderCalendar(year, month, schedule) {
   for (let day = 1; day <= daysInMonth; day++) {
     const currentDate = new Date(year, month, day);
     const dateStr = formatDate(currentDate);
-    const shift = schedule[dateStr] || "";
+    const shift = getShift(year, month, day);
 
     let classes = shift;
-    if(dateStr === highlightDate) classes += " start-day";
-    if(dateStr === today) classes += " today";
+    if (dateStr === today) classes += " today";
 
     html += `<td class="${classes}"><span class="day-number">${day}</span>${shift}</td>`;
 
@@ -87,11 +90,8 @@ function renderCalendar(year, month, schedule) {
 }
 
 // ---- 3. Lapozás ----
-const startDate = new Date("2025-09-07"); 
-let currentYear = new Date().getFullYear();      // mindig a mai év
-let currentMonth = new Date().getMonth();        // mindig a mai hónap
-
-const schedule = generateSchedule("2025-09-07", "2027-12-31"); // a teljes ciklus (eddig a dátumig megy)
+let currentYear = new Date().getFullYear();   // mindig a mai év
+let currentMonth = new Date().getMonth();     // mindig a mai hónap
 
 function prevMonth() {
   currentMonth--;
@@ -99,7 +99,7 @@ function prevMonth() {
     currentMonth = 11;
     currentYear--;
   }
-  renderCalendar(currentYear, currentMonth, schedule);
+  renderCalendar(currentYear, currentMonth);
 }
 
 function nextMonth() {
@@ -108,8 +108,8 @@ function nextMonth() {
     currentMonth = 0;
     currentYear++;
   }
-  renderCalendar(currentYear, currentMonth, schedule);
+  renderCalendar(currentYear, currentMonth);
 }
 
 // ---- 4. Betöltéskor futtatás ----
-renderCalendar(currentYear, currentMonth, schedule);
+renderCalendar(currentYear, currentMonth);
