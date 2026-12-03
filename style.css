@@ -184,6 +184,13 @@ td.szabadsag {
     cursor: default;
 }
 .admin-btn svg { width: 18px; height: 18px; flex: none; }
+/* A Bootstrap "plus" ikon rajza kisebb a többinél, ezért nagyobb méretben jelenik meg
+   (a negatív margó miatt a gomb magassága nem változik) */
+#btn-add svg { width: 24px; height: 24px; margin: -3px; }
+
+/* Frissítés közben forog az ikon */
+.admin-btn.spinning svg { animation: forgas 0.8s linear infinite; }
+@keyframes forgas { to { transform: rotate(360deg); } }
 
 /* Párbeszédablakok */
 dialog.dlg {
@@ -333,6 +340,13 @@ dialog.dlg::backdrop {
     .admin-btn svg { width: 20px; height: 20px; }
     .admin-btn.admin-main { width: 58px; height: 58px; }
     .admin-btn.admin-main svg { width: 26px; height: 26px; }
+    #btn-add svg { width: 40px; height: 40px; margin: 0; }
+    /* Frissítés gomb: bal felül */
+    #btn-reload {
+        position: fixed;
+        top: 16px;
+        left: 16px;
+    }
     .admin-btn:disabled,
     .admin-btn:disabled:hover {
         color: rgba(0, 0, 0, 0.3);
