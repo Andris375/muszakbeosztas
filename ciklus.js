@@ -93,6 +93,7 @@ function monthTableHTML(year, month) {
 function createMonth(year, month) {
   const section = document.createElement("section");
   section.className = "month";
+  section.dataset.month = month; // a háttérkép (évszak) választásához
   section.innerHTML =
     `<h2 class="month-title">${year} ${honapNevek[month]}</h2>` +
     `<div class="month-grid">${monthTableHTML(year, month)}</div>`;
@@ -197,3 +198,85 @@ window.addEventListener("resize", updateTodayButton);
 updateTodayButton();
 
 // A frissítés gomb kódja az index.html-ben van (lásd ott, miért).
+
+// ---- 6. Évszakos háttérkép: az épp látott hónap szerint vált ----
+const HATTERKEPEK = {
+  tel: "tel.png",           // január, február
+  tavasz: "tavasz.png",     // március, április, május
+  nyar: "nyar.jpg",         // június, július, augusztus
+  osz: "osz.png",           // szeptember, október, november
+  december: "december.png", // december
+};
+window.HATTERKEPEK = Object.values(HATTERKEPEK); // a frissítés gomb ezeket is újratölti
+
+// Hónap (0 = január) -> évszak
+function seasonOf(month) {
+  if (month === 11) return "december";
+  if (month <= 1) return "tel";
+  if (month <= 4) return "tavasz";
+  if (month <= 7) return "nyar";
+  return "osz";
+}
+const SEASON_ORDER = ["tel", "tavasz", "nyar", "osz", "december"];
+
+// Képek betöltése: mindegyik csak egyszer
+const imageLoads = {};
+function loadImage(file) {
+  if (!imageLoads[file]) {
+    const img = new Image();
+    imageLoads[file] = new Promise((resolve) => {
+      img.onload = img.onerror = () => resolve();
+      img.src = file;
+    });
+  }
+  return imageLoads[file];
+}
+
+// Két egymásra tett háttérréteg: az új kép az előző fölött tűnik elő
+const bgLayers = document.querySelectorAll(".bg-layer");
+let activeLayer = 0;
+let currentSeason = null;
+let bgRequest = 0;
+
+function showSeason(season) {
+  if (season === currentSeason) return;
+  currentSeason = season;
+  const request = ++bgRequest;
+  const file = HATTERKEPEK[season];
+  loadImage(file).then(() => {
+    if (request !== bgRequest) return; // közben már egy másik évszakhoz görgettünk
+    const next = bgLayers[1 - activeLayer];
+    next.style.backgroundImage = `url("${file}")`;
+    next.classList.add("active");
+    bgLayers[activeLayer].classList.remove("active");
+    activeLayer = 1 - activeLayer;
+    // a szomszédos évszakok képeit előre betölti, hogy görgetéskor gyorsan meglegyenek
+    const i = SEASON_ORDER.indexOf(season);
+    [SEASON_ORDER[(i + 1) % 5], SEASON_ORDER[(i + 4) % 5]].forEach((s) => loadImage(HATTERKEPEK[s]));
+  });
+}
+
+// Melyik hónap van a képernyő 45%-ánál? (a hónapok sorrendben vannak, ezért elég felezve keresni)
+function updateBackground() {
+  const area = visibleArea();
+  const y = area.top + area.height * 0.45;
+  const sections = scroller.children;
+  let lo = 0, hi = sections.length - 1, found = null;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const r = sections[mid].getBoundingClientRect();
+    if (r.bottom <= y) lo = mid + 1;
+    else if (r.top > y) hi = mid - 1;
+    else { found = sections[mid]; break; }
+  }
+  if (found) showSeason(seasonOf(Number(found.dataset.month)));
+}
+
+let bgFramePending = false;
+scroller.addEventListener("scroll", () => {
+  if (bgFramePending) return;
+  bgFramePending = true;
+  requestAnimationFrame(() => { bgFramePending = false; updateBackground(); });
+}, { passive: true });
+window.addEventListener("resize", updateBackground);
+updateBackground();

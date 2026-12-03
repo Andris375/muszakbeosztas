@@ -6,11 +6,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Műszakbeosztás</title>
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 
 </head>
 
 <body>
+
+<!-- Háttérképek: az épp látott hónap évszaka szerint váltanak (két réteg az áttűnéshez) -->
+<div class="bg-layer"></div>
+<div class="bg-layer"></div>
 
 <div class="calendar-container">
   <!-- Ide kerülnek a hónapok egymás alá; görgetéskor előre és hátra is töltődnek -->
@@ -24,7 +28,7 @@
     <span class="admin-title">Műszakbeosztás</span>
     <!-- Vissza a mai hónapra: szürke, amíg az aktuális hónap látszik -->
     <button id="btn-today" class="admin-btn" disabled aria-label="Vissza a mai hónapra" title="Vissza a mai hónapra">
-      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5m9.954 3H2.545c-.3 0-.545.224-.545.5v1c0 .276.244.5.545.5h10.91c.3 0 .545-.224.545-.5v-1c0-.276-.244-.5-.546-.5M11.5 7a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z"/></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-calendar4-event" viewBox="0 0 16 16"><path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M2 2a1 1 0 0 0-1 1v1h14V3a1 1 0 0 0-1-1zm13 3H1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1z"/><path d="M11 7.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5z"/></svg>
       <span class="label">Aktuális hónap</span>
     </button>
     <!-- Újratöltés a gyorsítótár nélkül (mobilon bal felül) -->
@@ -144,8 +148,7 @@
       var urls = [location.href.split("#")[0]];
       document.querySelectorAll("link[rel=stylesheet][href]").forEach(function (el) { urls.push(el.href); });
       document.querySelectorAll("script[src]").forEach(function (el) { urls.push(el.src); });
-      var bg = getComputedStyle(document.body).backgroundImage.match(/url\(["']?(.*?)["']?\)/);
-      if (bg) urls.push(bg[1]);
+      (window.HATTERKEPEK || []).forEach(function (f) { urls.push(new URL(f, location.href).href); });
       var ok = await Promise.all(urls.map(function (u) {
         return fetch(u, { cache: "reload" }).then(function (res) { return res.ok; }).catch(function () { return false; });
       }));
@@ -166,8 +169,8 @@
   })();
 </script>
 
-<script src="ciklus.js?v=12"></script>
-<script src="szabadsag.js?v=12"></script>
+<script src="ciklus.js?v=13"></script>
+<script src="szabadsag.js?v=13"></script>
 
 </body>
 
