@@ -278,6 +278,15 @@ function updateBar() {
   document.getElementById("btn-login").hidden = !!session;
   document.getElementById("btn-add").hidden = !session;
   document.getElementById("btn-logout").hidden = !session;
+  // Gépen az oldalsávban lévő űrlap: csak bejelentkezve látszik
+  const sideAdd = document.getElementById("side-add");
+  sideAdd.hidden = !session;
+  if (session) {
+    const from = document.getElementById("side-add-from");
+    const to = document.getElementById("side-add-to");
+    if (!from.value) from.value = formatDate(new Date());
+    if (!to.value) to.value = from.value;
+  }
 }
 
 let toastTimer = null;
@@ -403,36 +412,46 @@ function initUi() {
   // Kijelentkezés
   document.getElementById("btn-logout").addEventListener("click", logout);
 
-  // Szabadság hozzáadása
-  const from = document.getElementById("add-from");
-  const to = document.getElementById("add-to");
-  from.addEventListener("change", () => { if (!to.value || to.value < from.value) to.value = from.value; });
+  // Szabadság hozzáadása – ugyanaz a működés két helyen:
+  // mobilon a + gombbal megnyíló ablakban, gépen az oldalsávban lévő űrlapon
+  function setupAddForm(formId, fromId, toId, errorId, onSaved) {
+    const form = document.getElementById(formId);
+    const from = document.getElementById(fromId);
+    const to = document.getElementById(toId);
+    const error = document.getElementById(errorId);
+    from.addEventListener("change", () => { if (!to.value || to.value < from.value) to.value = from.value; });
 
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      error.textContent = "";
+      if (to.value < from.value) { error.textContent = "Az utolsó nap nem lehet az első előtt."; return; }
+      const days = workDaysBetween(from.value, to.value);
+      if (days.length === 0) { error.textContent = "A kiválasztott napok mind pihenőnapok."; return; }
+      setBusy(form, true, "Mentés…");
+      try {
+        await saveChange((set) => days.forEach((d) => set.add(d)));
+        onSaved();
+        toast(`Mentve: ${days.length} nap szabadság`);
+      } catch (err) {
+        error.textContent = "Nem sikerült menteni. Próbáld újra.";
+      } finally {
+        setBusy(form, false);
+      }
+    });
+  }
+
+  // Mobil: + gomb -> ablak
+  setupAddForm("form-add", "add-from", "add-to", "add-error",
+    () => document.getElementById("dlg-add").close());
   document.getElementById("btn-add").addEventListener("click", () => {
-    from.value = to.value = formatDate(new Date());
+    document.getElementById("add-from").value = document.getElementById("add-to").value = formatDate(new Date());
     openDialog("dlg-add");
   });
 
-  document.getElementById("form-add").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = e.target;
-    const error = document.getElementById("add-error");
-    if (to.value < from.value) { error.textContent = "Az utolsó nap nem lehet az első előtt."; return; }
-    const days = workDaysBetween(from.value, to.value);
-    if (days.length === 0) { error.textContent = "A kiválasztott napok mind pihenőnapok."; return; }
-    setBusy(form, true, "Mentés…");
-    try {
-      await saveChange((set) => days.forEach((d) => set.add(d)));
-      document.getElementById("dlg-add").close();
-      toast(`Mentve: ${days.length} nap szabadság`);
-    } catch (err) {
-      error.textContent = "Nem sikerült menteni. Próbáld újra.";
-    } finally {
-      setBusy(form, false);
-    }
-  });
+  // Gép: űrlap az oldalsávban (mentés után a dátumok maradnak, így könnyű folytatni)
+  setupAddForm("side-add", "side-add-from", "side-add-to", "side-add-error", () => {});
 
-  // Szabadság törlése: rákoppintás egy szabadságos napra
+  // Szabadság törlése: rákoppintás / kattintás egy szabadságos napra
   document.getElementById("calendar").addEventListener("click", async (e) => {
     const td = e.target.closest("td.szabadsag");
     if (!td || !session) return;

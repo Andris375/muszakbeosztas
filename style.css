@@ -8,7 +8,8 @@ body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
-/* Háttérképek (évszakonként) */
+/* Háttérképek (évszakonként): ugyanúgy kitöltik a képernyőt, mint korábban a background.jpg.
+   Az új kép a régi fölött tűnik elő, a régi csak utána tűnik el, így nem sötétül el közben. */
 .bg-layer {
     position: fixed;
     inset: 0;
@@ -72,7 +73,8 @@ body {
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
-/* Egy hónap rácsa */
+/* Egy hónap rácsa: a négy külső sarka lekerekített, a cellák szögletesek maradnak.
+   Az elmosás itt, a rács szintjén van (nem cellánként), így a görgetés gördülékeny marad. */
 .month-grid {
     border-radius: 16px;
     overflow: hidden;
@@ -141,7 +143,7 @@ td.szabadsag {
 
 
 
-/* Gépen: felső sáv */
+/* A gombok sávja: alapbeállítások (gépen oldalsáv lesz belőle, mobilon kerek gombok – lásd lent) */
 .admin-bar {
     position: fixed;
     top: 0;
@@ -311,6 +313,72 @@ dialog.dlg::backdrop {
     -webkit-backdrop-filter: blur(10px);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
     white-space: nowrap;
+}
+
+/* Az oldalsávos szabadság-űrlap alapból nem látszik (mobilon soha) */
+.side-add { display: none; }
+
+/* ---------------------------------------------------------------
+   Gépen (600px fölött): bal oldali sáv a felső sáv helyett.
+   Ez a blokk mobilon egyáltalán nem érvényes, ott minden marad a régiben.
+   --------------------------------------------------------------- */
+@media not all and (max-width: 600px) {
+    .admin-bar {
+        right: auto;
+        bottom: 0;
+        width: 250px;
+        height: auto;
+        padding: 20px 16px;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 18px;
+        overflow-y: auto;
+        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+    }
+    /* Felül: cím, Aktuális hónap, Frissítés */
+    .bar-left {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .admin-title {
+        padding: 0 4px 6px;
+        font-size: 1.25em;
+    }
+    /* Alul: Bejelentkezés / Kijelentkezés */
+    .admin-buttons {
+        margin-top: auto;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .admin-btn { padding: 10px 14px; }
+    /* Gépen nincs külön + gomb: az űrlap mindig látszik bejelentkezve */
+    #btn-add { display: none !important; }
+
+    /* Szabadság hozzáadása az oldalsávban */
+    .side-add {
+        display: flex;
+        flex-direction: column;
+        padding: 14px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.35);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        text-align: left;
+    }
+    .side-add h3 { margin: 0 0 12px; font-size: 1em; }
+    .side-add input[type=date] { margin-bottom: 10px; }
+    .side-add .dlg-btn { width: 100%; }
+
+    /* A naptár a sáv mellett, a maradék helyen középen */
+    #calendar {
+        padding: 20px 0 40px 250px;
+        scroll-padding-top: 0;
+    }
+    .toast {
+        top: 20px;
+        left: calc(50% + 125px);
+    }
 }
 
 /* Reszponzív beállítások mobilra */
