@@ -160,3 +160,38 @@ prependMonths(CHUNK);     // 1 év vissza
 scroller.scrollTop = currentSection.offsetTop - (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0);
 
 scroller.addEventListener("scroll", checkEdges, { passive: true });
+
+// ---- 5. Vissza a mai hónapra gomb ----
+const todayButton = document.getElementById("btn-today");
+
+// A görgethető terület látható része (gépen a felső sáv alatti rész)
+function visibleArea() {
+  const r = scroller.getBoundingClientRect();
+  const top = r.top + (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0);
+  return { top, bottom: r.bottom, height: r.bottom - top };
+}
+
+// Akkor számít "a mai hónapon vagyunk"-nak, ha az aktuális hónap legalább fele látszik
+// (vagy a képernyő legalább felét kitölti)
+function updateTodayButton() {
+  const area = visibleArea();
+  const rect = currentSection.getBoundingClientRect();
+  const visible = Math.min(rect.bottom, area.bottom) - Math.max(rect.top, area.top);
+  const onCurrentMonth = visible >= Math.min(rect.height, area.height) * 0.5;
+  todayButton.disabled = onCurrentMonth;
+}
+
+function scrollToCurrentMonth() {
+  const target = currentSection.offsetTop - (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0);
+  // Ha nagyon messze vagyunk, előbb a közelébe ugrik, és csak az utolsó szakaszt görgeti simán
+  const near = scroller.clientHeight * 1.5;
+  if (Math.abs(scroller.scrollTop - target) > near) {
+    scroller.scrollTop = target + (scroller.scrollTop > target ? near : -near);
+  }
+  scroller.scrollTo({ top: target, behavior: "smooth" });
+}
+
+todayButton.addEventListener("click", scrollToCurrentMonth);
+scroller.addEventListener("scroll", updateTodayButton, { passive: true });
+window.addEventListener("resize", updateTodayButton);
+updateTodayButton();
