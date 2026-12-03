@@ -40,15 +40,14 @@ function getShift(year, month, day) {
   return ""; // ide sosem jut el
 }
 
-// ---- 2. Naptár megjelenítése ----
+// ---- 2. Egy hónap megjelenítése ----
 const honapNevek = [
   "Január", "Február", "Március", "Április", "Május", "Június",
   "Július", "Augusztus", "Szeptember", "Október", "November", "December"
 ];
 
-function renderCalendar(year, month) {
-  document.getElementById("month-year").textContent = `${honapNevek[month]} ${year}`;
-
+// Egy hónap táblázata (ugyanaz a felépítés, mint eddig)
+function monthTableHTML(year, month) {
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
   const startDay = firstDay.getDay() === 0 ? 7 : firstDay.getDay();
@@ -86,30 +85,75 @@ function renderCalendar(year, month) {
   }
 
   html += "</tr></table>";
-  document.getElementById("calendar").innerHTML = html;
+  return html;
 }
 
-// ---- 3. Lapozás ----
-let currentYear = new Date().getFullYear();   // mindig a mai év
-let currentMonth = new Date().getMonth();     // mindig a mai hónap
-
-function prevMonth() {
-  currentMonth--;
-  if (currentMonth < 0) {
-    currentMonth = 11;
-    currentYear--;
-  }
-  renderCalendar(currentYear, currentMonth);
+// Egy hónap blokkja: cím ("2026 December") + táblázat
+function createMonth(year, month) {
+  const section = document.createElement("section");
+  section.className = "month";
+  section.innerHTML =
+    `<h2 class="month-title">${year} ${honapNevek[month]}</h2>` +
+    `<div class="month-grid">${monthTableHTML(year, month)}</div>`;
+  return section;
 }
 
-function nextMonth() {
-  currentMonth++;
-  if (currentMonth > 11) {
-    currentMonth = 0;
-    currentYear++;
+// ---- 3. Görgethető, végtelen hónaplista ----
+const scroller = document.getElementById("calendar");
+
+const CHUNK = 12;  // ennyi hónapot tölt be egyszerre, ha a lista végéhez közelítünk
+const EDGE = 1000; // ennyi pixellel a lista vége előtt már tölti a következőket
+
+// Hónap léptetése (pl. 2026 December + 1 = 2027 Január)
+function shiftMonth(ym, n) {
+  const d = new Date(ym.y, ym.m + n, 1);
+  return { y: d.getFullYear(), m: d.getMonth() };
+}
+
+const now = new Date();
+let first = { y: now.getFullYear(), m: now.getMonth() }; // legkorábbi betöltött hónap
+let last = { y: now.getFullYear(), m: now.getMonth() };  // legkésőbbi betöltött hónap
+
+// Hónapok hozzáadása a lista végére (előre a jövőbe)
+function appendMonths(n) {
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < n; i++) {
+    last = shiftMonth(last, 1);
+    frag.appendChild(createMonth(last.y, last.m));
   }
-  renderCalendar(currentYear, currentMonth);
+  scroller.appendChild(frag);
+}
+
+// Hónapok hozzáadása a lista elejére (vissza a múltba).
+// A görgetési helyzetet úgy igazítja, hogy a látott hónap ne ugorjon el.
+function prependMonths(n) {
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < n; i++) {
+    first = shiftMonth(first, -1);
+    frag.insertBefore(createMonth(first.y, first.m), frag.firstChild);
+  }
+  const heightBefore = scroller.scrollHeight;
+  scroller.insertBefore(frag, scroller.firstChild);
+  scroller.scrollTop += scroller.scrollHeight - heightBefore;
+}
+
+// Görgetéskor: ha a lista elejéhez vagy végéhez közel vagyunk, újabb hónapok jönnek
+function checkEdges() {
+  if (scroller.scrollTop < EDGE) {
+    prependMonths(CHUNK);
+  }
+  if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < EDGE) {
+    appendMonths(CHUNK);
+  }
 }
 
 // ---- 4. Betöltéskor futtatás ----
-renderCalendar(currentYear, currentMonth);
+const currentSection = createMonth(first.y, first.m);
+scroller.appendChild(currentSection);
+appendMonths(CHUNK * 2);  // 2 év előre
+prependMonths(CHUNK);     // 1 év vissza
+
+// Az aktuális hónap legyen felül
+scroller.scrollTop = currentSection.offsetTop;
+
+scroller.addEventListener("scroll", checkEdges, { passive: true });

@@ -2,119 +2,65 @@ body {
     margin: 0;
     padding: 0;
     background-image: url('background.jpg');
-    background-size: cover;        
-    background-position: center;   
-    background-repeat: no-repeat;  
-    height: 100vh;                 
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    height: 100vh;
+    height: 100dvh;                /* telefonon a címsor ki-be csúszását is figyelembe veszi */
+    overflow: hidden;              /* maga az oldal nem görög, csak a naptár */
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding-top: 40px;
 }
 
-/* A naptár doboza – Apple Liquid Glass stílus */
+/* Keret a naptár körül: nincs saját megjelenése, csak kitölti a képernyőt */
 .calendar-container {
+    height: 100%;
+    text-align: center;
+}
+
+/* A görgethető terület: a teljes képernyő, ebben vannak a hónapok egymás alatt */
+#calendar {
     position: relative;
-    isolation: isolate;                 /* a fényrétegek a tartalom mögött maradnak */
-    max-width: 1000px;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 0 0 40px;
+    overflow-y: auto;
+    overflow-anchor: none;              /* a görgetési helyzetet a ciklus.js igazítja */
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.6) transparent;
+}
+
+/* Egy hónap: középen, legfeljebb 1000px széles */
+.month {
     width: 90%;
-    padding: 20px;
-    margin: auto;
-    text-align: center;
-    border-radius: 32px;
-
-    /* Majdnem teljesen átlátszó üveg: kevés elmosás, erős színtelítés.
-       Ettől tűnik "folyékony" üvegnek, és nem tejüvegnek. */
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(6px) saturate(180%) brightness(1.08);
-    -webkit-backdrop-filter: blur(6px) saturate(180%) brightness(1.08); /* Safari */
-
-    box-shadow:
-        0 12px 40px rgba(0, 0, 0, 0.18),            /* lebegő árnyék */
-        0 2px 6px rgba(0, 0, 0, 0.08),
-        0 0 0 0.5px rgba(0, 0, 0, 0.06),            /* halvány külső körvonal */
-        inset 0 1px 1px rgba(255, 255, 255, 0.85),  /* felső élfény */
-        inset 0 -1px 1px rgba(255, 255, 255, 0.30), /* alsó élfény */
-        inset 0 0 24px rgba(255, 255, 255, 0.12);   /* belső ragyogás */
+    max-width: 1000px;
+    margin: 0 auto;
 }
 
-/* Tükröződés: a bal felső sarokból érkező fény csillanása az üvegen */
-.calendar-container::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    z-index: -1;
-    pointer-events: none;
-    background:
-        radial-gradient(120% 60% at 10% 0%, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0) 60%),
-        linear-gradient(160deg,
-            rgba(255, 255, 255, 0.16) 0%,
-            rgba(255, 255, 255, 0) 40%,
-            rgba(255, 255, 255, 0) 70%,
-            rgba(255, 255, 255, 0.10) 100%);
-}
-
-/* Fényes, színátmenetes perem: a sarkoknál erősebb, oldalt elhalványul */
-.calendar-container::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1.5px;                     /* a perem vastagsága */
-    z-index: -1;
-    pointer-events: none;
-    background: linear-gradient(135deg,
-        rgba(255, 255, 255, 0.95) 0%,
-        rgba(255, 255, 255, 0.20) 25%,
-        rgba(255, 255, 255, 0.05) 50%,
-        rgba(255, 255, 255, 0.20) 75%,
-        rgba(255, 255, 255, 0.75) 100%);
-    /* csak a keret maradjon látható, a közepe ne */
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask-composite: exclude;
-}
-
-/* Cím */
-h1 {
-    text-align: center;
-    font-size: 1.8em;
+/* Hónap címe a hónapok között, pl. "2026 December" – lapos, elmosott háttérrel */
+.month-title {
+    display: inline-block;
+    margin: 28px 0 12px;
+    padding: 6px 22px;
+    font-size: 1.4em;
+    font-weight: bold;
     color: #000;
-    margin-bottom: 10px;
-}
-
-/* Navigációs gombok */
-.nav-buttons {
-    margin: 10px 0;
     text-align: center;
-}
-.nav-buttons button {
-    padding: 8px 18px;
-    margin: 0 5px;
-    font-size: 1em;
-    cursor: pointer;
-    border: none;
-    border-radius: 10px;
-    background: rgba(255,255,255,0.4);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.4);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    transition: 0.2s;
-}
-.nav-buttons button:hover {
-    background: rgba(255,255,255,0.6);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
-/* A táblázat köré tett keret: ez kerekíti le az egész rács négy külső sarkát.
-   A cellák között a vonalak szögletesek maradnak.
-   A sugár = a doboz sarka (32px) − a doboz belső margója (20px), így a két ív párhuzamos. */
-#calendar {
-    margin-top: 10px;
-    border-radius: 12px;
+/* Egy hónap rácsa: a négy külső sarka lekerekített, a cellák szögletesek maradnak.
+   Az elmosás itt, a rács szintjén van (nem cellánként), így a görgetés gördülékeny marad. */
+.month-grid {
+    border-radius: 16px;
     overflow: hidden;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 
 /* Naptár táblázat */
@@ -132,8 +78,6 @@ th, td {
     height: 70px;
     color: #000;
     background: rgba(255,255,255,0.25);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
 }
 th {
     background: rgba(255,255,255,0.4);
@@ -169,7 +113,7 @@ th {
     th, td { padding: 5px; font-size: 0.75em; height: 50px; }
     th { height: 20px; }
     .day-number { font-size: 0.7em; }
-    .nav-buttons button { padding: 6px 12px; font-size: 0.85em; }
-    .calendar-container { padding: 10px; border-radius: 26px; }
-    #calendar { border-radius: 16px; } /* 26px − 10px */
+    .month { width: auto; margin: 0 10px; }
+    .month-title { font-size: 1.2em; margin: 22px 0 10px; padding: 5px 18px; }
+    #calendar { padding-bottom: 24px; }
 }
