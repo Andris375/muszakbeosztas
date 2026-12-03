@@ -195,3 +195,5 @@ todayButton.addEventListener("click", scrollToCurrentMonth);
 scroller.addEventListener("scroll", updateTodayButton, { passive: true });
 window.addEventListener("resize", updateTodayButton);
 updateTodayButton();
+
+// A frissítés gomb kódja az index.html-ben van (lásd ott, miért).

@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Műszakbeosztás</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 
 </head>
 
@@ -112,8 +112,62 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="ciklus.js?v=11"></script>
-<script src="szabadsag.js?v=11"></script>
+<script>
+  // ---- Frissítés gomb: az oldal újratöltése a gyorsítótár nélkül ----
+  // Szándékosan itt, az index.html-ben van, nem külön .js fájlban: így akkor is működik,
+  // ha a böngésző még egy régi .js fájlt tárol (épp ezt a hibát javítja a gomb).
+  (function () {
+    var PARAM = "frissites";
+    var button = document.getElementById("btn-reload");
+    var toastEl = document.getElementById("toast");
+
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.hidden = false;
+      setTimeout(function () { toastEl.hidden = true; }, 2500);
+    }
+
+    // Újratöltés után: a segédparaméter eltávolítása a címsorból, és visszajelzés
+    var current = new URL(location.href);
+    if (current.searchParams.has(PARAM)) {
+      current.searchParams.delete(PARAM);
+      history.replaceState(null, "", current);
+      showToast("Az oldal frissítve");
+    }
+
+    button.addEventListener("click", async function () {
+      button.disabled = true;
+      button.classList.add("spinning");
+
+      // 1. Az oldal összes fájlját újra letölti a szerverről a gyorsítótár kihagyásával,
+      //    és a friss változattal felülírja a gyorsítótárban lévő régit
+      var urls = [location.href.split("#")[0]];
+      document.querySelectorAll("link[rel=stylesheet][href]").forEach(function (el) { urls.push(el.href); });
+      document.querySelectorAll("script[src]").forEach(function (el) { urls.push(el.src); });
+      var bg = getComputedStyle(document.body).backgroundImage.match(/url\(["']?(.*?)["']?\)/);
+      if (bg) urls.push(bg[1]);
+      var ok = await Promise.all(urls.map(function (u) {
+        return fetch(u, { cache: "reload" }).then(function (res) { return res.ok; }).catch(function () { return false; });
+      }));
+
+      // Ha maga az oldal sem jött le (pl. nincs internet), nem tölt újra, csak szól
+      if (!ok[0]) {
+        button.disabled = false;
+        button.classList.remove("spinning");
+        showToast("Nincs internetkapcsolat, a frissítés nem sikerült.");
+        return;
+      }
+
+      // 2. Egyedi címmel nyitja meg újra az oldalt, hogy semmiképp ne a tárolt példány jöjjön
+      var next = new URL(location.href);
+      next.searchParams.set(PARAM, Date.now());
+      location.replace(next.toString());
+    });
+  })();
+</script>
+
+<script src="ciklus.js?v=12"></script>
+<script src="szabadsag.js?v=12"></script>
 
 </body>
 
