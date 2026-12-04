@@ -201,11 +201,11 @@ updateTodayButton();
 
 // ---- 6. Évszakos háttérkép: az épp látott hónap szerint vált ----
 const HATTERKEPEK = {
-  tel: "tel.png",           // január, február
-  tavasz: "tavasz.png",     // március, április, május
+  tel: "tel.jpg",           // január, február
+  tavasz: "tavasz.jpg",     // március, április, május
   nyar: "nyar.jpg",         // június, július, augusztus
-  osz: "osz.png",           // szeptember, október, november
-  december: "december.png", // december
+  osz: "osz.jpg",           // szeptember, október, november
+  december: "december.jpg", // december
 };
 window.HATTERKEPEK = Object.values(HATTERKEPEK); // a frissítés gomb ezeket is újratölti
 
