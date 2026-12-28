@@ -232,6 +232,24 @@ function loadImage(file) {
   return imageLoads[file];
 }
 
+// Hóesés (hoeses.js): a hó csak a decemberi táblázatok tetején gyűlik.
+// Hullani csak akkor hullik, amikor december van a képernyőn (lásd showSeason).
+const vanHoeses = typeof Hoeses !== "undefined"; // ha a hoeses.js nem töltődik be, a naptár attól még működik
+if (vanHoeses) {
+  Hoeses.havazas(false);
+  Hoeses.start({
+    elemek: '.month[data-month="11"] .month-grid', // 11 = december
+    pelyhek: window.innerWidth <= 600 ? 60 : 130,
+    maxHo: 12,   // ennyi fér el a hónap címe alatt
+    kezdoHo: 5,
+    gyulas: 2,   // milyen gyorsan gyűlik a hó
+    maxGolyo: window.innerWidth <= 600 ? 22 : 28, // a hógolyó legnagyobb sugara (px)
+    toresMagassag: 45, // ennél magasabbról (px) leejtve szétesik a golyó
+    tiltott: ".admin-bar, dialog, button, a, input", // ezekre kattintva nem fogja meg a golyót
+    zIndex: 5,   // a naptár fölött, de a gombok és az oldalsáv alatt
+  });
+}
+
 // Két egymásra tett háttérréteg: az új kép az előző fölött tűnik elő
 const bgLayers = document.querySelectorAll(".bg-layer");
 let activeLayer = 0;
@@ -241,6 +259,7 @@ let bgRequest = 0;
 function showSeason(season) {
   if (season === currentSeason) return;
   currentSeason = season;
+  if (vanHoeses) Hoeses.havazas(season === "december");
   const request = ++bgRequest;
   const file = HATTERKEPEK[season];
   loadImage(file).then(() => {

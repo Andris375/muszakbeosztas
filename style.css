@@ -82,6 +82,9 @@ body {
     -webkit-backdrop-filter: blur(10px);
 }
 
+/* December: vízszintes húzással telefonon is görgethető a hógolyó, függőlegesen a naptár görög */
+.month[data-month="11"] { touch-action: pan-y pinch-zoom; }
+
 /* Naptár táblázat */
 table {
     border-collapse: collapse;
